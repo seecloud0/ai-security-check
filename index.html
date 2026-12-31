@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI 입력 보안 자가진단기</title>
+<meta name="description" content="챗GPT·클로드·제미나이에 붙여넣기 전에 주민번호·카드번호·API 키·이메일·전화번호 같은 민감정보를 찾아 가려 주는 무료 자가진단 도구입니다. 모든 검사는 브라우저 안에서만 실행되고 입력한 내용은 어디에도 전송·저장되지 않습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="AI 입력 보안 자가진단기">
+<meta property="og:description" content="AI에 올리기 전, 민감한 내용만 쏙 가려요. 문장 점검·자동 마스킹·사진 가리기를 브라우저에서 바로.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ground: #F3F7FD;
+    --card: #FFFFFF;
+    --fill: #EDF3FC;
+    --text: #0F172A;
+    --quiet: #475569;
+    --faint: #8494A7;
+    --key: #2563EB;
+    --key-light: #3B82F6;
+    --key-soft: #E8F0FE;
+    --key-border: #BFDBFE;
+    --on-key: #FFFFFF;
+    --ok: #0F766E;
+    --ok-bg: #E6F7F5;
+    --warn: #B25E09;
+    --warn-bg: #FFF3E0;
+    --danger: #C62828;
+    --danger-bg: #FDECEA;
+    --radius-card: 20px;
+    --radius-part: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F172A;
+      --card: #162033;
+      --fill: rgba(59, 130, 246, 0.12);
+      --text: #F8FAFC;
+      --quiet: #CBD5E1;
+      --faint: #7E91AA;
+      --key: #3B82F6;
+      --key-light: #60A5FA;
+      --key-soft: rgba(59, 130, 246, 0.2);
+      --key-border: rgba(96, 165, 250, 0.35);
+      --on-key: #FFFFFF;
+      --ok: #4ADE80;
+      --ok-bg: rgba(74, 222, 128, 0.14);
+      --warn: #FBBF24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --danger: #F87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 0;
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    object-fit: cover;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .privacy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--key-soft);
+    color: var(--key);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .glyph {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  /* Big primary mode buttons */
+  .big-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .big-btn {
+    appearance: none;
+    border: 1.5px solid var(--key-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--text);
+    padding: 18px 16px;
+    min-height: 118px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(37, 99, 235, 0.08);
+    transition: transform 120ms ease-out, background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
+  }
+  .big-btn:active { transform: scale(0.975); }
+  .big-btn.active {
+    background: linear-gradient(135deg, var(--key-light) 0%, var(--key) 100%);
+    border-color: var(--key);
+    color: var(--on-key);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+  }
+  .big-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--key-soft);
+    color: var(--key);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .big-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .big-btn.active .big-icon {
+    background: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+  .big-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .big-desc {
+    font-size: 12.5px;
+    line-height: 1.38;
+    color: var(--quiet);
+    margin: 4px 0 0;
+    font-weight: 500;
+  }
+  .big-btn.active .big-desc {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .sub-nav {
+    display: flex;
+    justify-content: center;
+    padding-top: 2px;
+  }
+  .sub-btn {
+    appearance: none;
+    border: 1px solid var(--key-border);
+    background: var(--card);
+    color: var(--key);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+  }
+  .sub-btn:hover, .sub-btn.active {
+    background: var(--key);
+    border-color: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Compact hero inside scan tab */
+  .hero {
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    padding: 16px 18px;
+    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+    border: 1.5px solid var(--key-border);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero {
+      background: linear-gradient(135deg, #1E3A8A 0%, #172554 100%);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: #F8FAFC;
+    }
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hero-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--key);
+    margin: 0 0 4px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero-label { color: #93C5FD; }
+  }
+  .hero-grade {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .grade-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--key-light);
+    flex-shrink: 0;
+  }
+  .grade-dot.ok { background: #10B981; }
+  .grade-dot.warn { background: #F59E0B; }
+  .grade-dot.danger { background: #EF4444; }
+  .hero-sub {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.42;
+    color: #334155;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero-sub { color: rgba(248, 250, 252, 0.85); }
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .stat-box {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(191, 219, 254, 0.9);
+    border-radius: var(--radius-part);
+    padding: 8px 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .stat-box {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(147, 197, 253, 0.25);
+    }
+  }
+  .stat-num {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--key);
+  }
+  @media (prefers-color-scheme: dark) {
+    .stat-num { color: #FFFFFF; }
+  }
+  .stat-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    margin: 0;
+    white-space: nowrap;
+  }
+  @media (prefers-color-scheme: dark) {
+    .stat-name { color: rgba(248, 250, 252, 0.78); }
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid rgba(191, 219, 254, 0.6);
+  }
+  .card.scan-input-card {
+    border: 1.5px solid var(--key-border);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.08);
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 164px;
+    resize: vertical;
+    border: 1.5px solid #93C5FD;
+    outline: none;
+    border-radius: var(--radius-part);
+    background: #F8FBFF;
+    color: var(--text);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.55;
+    padding: 14px;
+    box-shadow: inset 0 1px 4px rgba(37, 99, 235, 0.07);
+    transition: box-shadow 140ms ease-out, border-color 140ms ease-out, background-color 140ms ease-out;
+  }
+  @media (prefers-color-scheme: dark) {
+    textarea {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+  }
+  textarea::placeholder { color: #64748B; }
+  textarea:focus {
+    background: var(--card);
+    border-color: var(--key);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+
+  .action-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .action-pair .btn {
+    width: 100%;
+    min-height: 54px;
+    font-size: 15.5px;
+    font-weight: 700;
+    border-radius: 14px;
+    padding: 0 12px;
+  }
+  .action-pair .btn.secondary {
+    background: var(--key-soft);
+    color: var(--key);
+    border: 1.5px solid var(--key);
+  }
+  .action-pair .btn.secondary:disabled {
+    background: var(--fill);
+    color: var(--faint);
+    border-color: var(--key-border);
+    opacity: 0.7;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    appearance: none;
+    border: 0;
+    border-radius: var(--radius-part);
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: var(--key);
+    color: var(--on-key);
+    flex: 1 1 160px;
+  }
+  .btn.secondary {
+    flex: 0 1 auto;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* Chips for sample presets */
+  .sample-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .sample-label {
+    font-size: 12px;
+    color: var(--quiet);
+    margin-right: 2px;
+  }
+  .chip {
+    appearance: none;
+    border: 1px solid var(--key-border);
+    border-radius: 999px;
+    background: var(--key-soft);
+    color: var(--key);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 36px;
+    padding: 0 12px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(0.97); }
+
+  /* Findings list */
+  .findings {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .finding {
+    background: var(--fill);
+    border-radius: var(--radius-part);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .finding-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .finding-name {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); }
+  .finding-desc {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .finding-preview {
+    font-family: "JetBrains Mono", monospace, Pretendard;
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+
+  /* Masked output box */
+  .masked-box {
+    background: var(--fill);
+    border-radius: var(--radius-part);
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    min-height: 60px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Checklist */
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--fill);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--key);
+    border-radius: 999px;
+    transition: width 180ms ease-out;
+  }
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--radius-part);
+    background: var(--fill);
+    cursor: pointer;
+    min-height: 44px;
+    transition: transform 120ms ease-out;
+  }
+  .check-item:active { transform: scale(0.985); }
+  .check-item input[type="checkbox"] {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    flex-shrink: 0;
+    border-radius: 7px;
+    border: 1.5px solid var(--quiet);
+    background: transparent;
+    position: relative;
+    cursor: pointer;
+  }
+  .check-item input[type="checkbox"]:checked {
+    background: var(--key);
+    border-color: var(--key);
+  }
+  .check-item input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2.5px;
+    width: 6px;
+    height: 11px;
+    border: solid var(--on-key);
+    border-width: 0 2.2px 2.2px 0;
+    transform: rotate(45deg);
+  }
+  .check-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .check-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .check-sub {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+
+  /* 3-level guide */
+  .guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .guide-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: var(--radius-part);
+    background: var(--fill);
+  }
+  .guide-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .guide-text {
+    margin: 0;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  /* Photo redaction canvas */
+  .upload-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 28px 16px;
+    border: 1.5px dashed var(--key-border);
+    border-radius: var(--radius-part);
+    background: var(--key-soft);
+    color: var(--quiet);
+    text-align: center;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .upload-zone strong { color: var(--key); font-size: 15px; }
+  .upload-zone input { display: none; }
+  .canvas-stage {
+    position: relative;
+    width: 100%;
+    border-radius: var(--radius-part);
+    overflow: hidden;
+    background: var(--fill);
+    touch-action: none;
+  }
+  .canvas-stage canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+  }
+  .tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .tool-btn {
+    appearance: none;
+    border: 1px solid var(--key-border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--key);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    min-height: 40px;
+    padding: 0 14px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .tool-btn.active {
+    background: var(--key);
+    border-color: var(--key);
+    color: var(--on-key);
+  }
+  .tool-btn:active { transform: scale(0.97); }
+  .hint-box {
+    background: var(--fill);
+    border-radius: var(--radius-part);
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--quiet);
+  }
+
+  .footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+    padding: 4px 8px 0;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (min-width: 720px) {
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .two-col > * { min-width: 0; }
+  }
+  @media (max-width: 420px) {
+    body { padding: 12px 10px calc(24px + env(safe-area-inset-bottom)); }
+    .big-btn { padding: 16px 12px; min-height: 108px; }
+    .big-title { font-size: 17.5px; }
+    .card { padding: 15px; }
+    .brand h1 { font-size: 18px; }
+  }
+  .glyph-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<svg class="glyph-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="glyph-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="11" width="18" height="11" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="7"/>
+    <path d="m21 21-4.35-4.35"/>
+  </symbol>
+  <symbol id="glyph-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2"/>
+    <circle cx="8.5" cy="8.5" r="1.5"/>
+    <path d="m21 15-5-5L5 21"/>
+  </symbol>
+  <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+    <path d="M3 3v5h5"/>
+  </symbol>
+</svg>
+<div class="wrap">
+  <header class="top-header">
+    <div class="brand">
+      <img src="icon.png" alt="">
+      <div>
+        <h1>AI 입력 보안 자가진단기</h1>
+        <p>AI에 올리기 전, 민감한 내용만 쏙 가려요</p>
+      </div>
+    </div>
+    <span class="privacy-pill">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-lock"></use></svg>
+      기기 내 검사
+    </span>
+  </header>
+
+  <nav class="big-nav" role="tablist" aria-label="주요 기능 선택">
+    <button type="button" class="big-btn active" id="tabScan" role="tab" aria-selected="true">
+      <span class="big-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+      </span>
+      <div>
+        <p class="big-title">문장 점검</p>
+        <p class="big-desc">개인정보·비밀번호 자동 찾기 &amp; 가리기</p>
+      </div>
+    </button>
+    <button type="button" class="big-btn" id="tabPhoto" role="tab" aria-selected="false">
+      <span class="big-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 19"/></svg>
+      </span>
+      <div>
+        <p class="big-title">사진 가리기</p>
+        <p class="big-desc">얼굴 블러·모자이크 &amp; 글자 검은 가리기</p>
+      </div>
+    </button>
+  </nav>
+
+  <!-- TAB 1: 문장 자동 점검 -->
+  <div id="panelScan" style="display:flex;flex-direction:column;gap:12px;">
+    <section class="hero" aria-live="polite">
+      <div class="hero-top">
+        <div>
+          <p class="hero-label">문장 점검 결과</p>
+          <h2 class="hero-grade">
+            <span class="grade-dot" id="gradeDot"></span>
+            <span id="gradeText">점검 대기</span>
+          </h2>
+          <p class="hero-sub" id="gradeSub">아래에 문장을 붙여넣으면 민감정보와 주의 키워드를 바로 찾아 드려요.</p>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <span class="stat-name">입력 금지</span>
+          <span class="stat-num" id="statDanger">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">마스킹</span>
+          <span class="stat-num" id="statWarn">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-name">누적</span>
+          <span class="stat-num" id="statTotalChecks">0</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="two-col">
+    <section class="card scan-input-card">
+      <div class="card-title-row">
+        <h3 class="card-title">점검할 문장</h3>
+        <button type="button" class="chip" id="btnClear">비우기</button>
+      </div>
+
+      <textarea id="inputText" placeholder="챗GPT·클로드·제미나이에 보내려는 메일 초안, 회의록, 보고서 문구를 붙여넣어 보세요. 입력한 원문은 어디에도 저장되거나 전송되지 않아요."></textarea>
+
+      <div class="sample-row">
+        <span class="sample-label">가상 예시</span>
+        <button type="button" class="chip" data-sample="safe">안전한 요청</button>
+        <button type="button" class="chip" data-sample="mask">마스킹 필요</button>
+        <button type="button" class="chip" data-sample="block">입력 금지</button>
+      </div>
+
+      <div class="action-pair">
+        <button type="button" class="btn primary" id="btnRun">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          보안 점검하기
+        </button>
+        <button type="button" class="btn secondary" id="btnMask" disabled>자동 마스킹</button>
+      </div>
+
+      <div id="maskedWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="card-title-row">
+          <h3 class="card-title">가려진 문장 (AI 입력용)</h3>
+          <button type="button" class="chip" id="btnSelectAll">전체 선택</button>
+        </div>
+        <div class="masked-box" id="maskedOutput"></div>
+        <p class="card-note">길게 눌러 복사하거나 '전체 선택'을 눌러 바로 복사해 쓰세요. 자동 마스킹은 패턴 기반이라 사람 이름·회사명·거래처명·계약 조건은 한 번 더 눈으로 지워 주세요.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title-row">
+        <h3 class="card-title">탐지 결과</h3>
+        <span class="card-note" id="findingCount">0건</span>
+      </div>
+      <div class="findings" id="findingsList">
+        <div class="finding">
+          <div class="finding-head">
+            <span class="finding-name">아직 점검 전이에요</span>
+            <span class="badge ok">대기</span>
+          </div>
+          <div class="finding-desc">주민·카드·계좌번호, API 키, 이메일, 전화번호, IP, 대외비·계약·연봉 같은 주의 키워드를 자동으로 확인해요.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 2: 사진 가리기 (기기 내 수동 블러/마스킹 + 메타데이터 제거) -->
+  </div>
+  <div id="panelPhoto" class="hidden">
+    <section class="card">
+      <div class="card-title-row">
+        <h3 class="card-title">사진 가리기 (얼굴·글자)</h3>
+        <button type="button" class="chip hidden" id="btnPickAnother">다른 사진</button>
+      </div>
+
+      <label class="upload-zone" id="uploadZone">
+        <input type="file" id="photoInput" accept="image/*">
+        <svg class="glyph" style="width:24px;height:24px;color:var(--text);" aria-hidden="true"><use href="#glyph-image"></use></svg>
+        <strong>여기를 눌러 사진을 올려 주세요</strong>
+        <span>기기 안에서만 편집되며 밖으로 전송되지 않아요</span>
+      </label>
+
+      <div id="photoEditor" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="tool-group">
+          <button type="button" class="tool-btn active" data-tool="mosaic">모자이크 (얼굴용)</button>
+          <button type="button" class="tool-btn" data-tool="blur">블러 (부드럽게)</button>
+          <button type="button" class="tool-btn" data-tool="black">검은 마스킹 (글자용)</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="photoCanvas"></canvas>
+        </div>
+
+        <p class="card-note">가릴 얼굴이나 번호·글자 위를 손가락으로 드래그해서 네모 영역을 그려 주세요. 저장할 때는 사진 속 위치정보(EXIF)도 함께 지워져요.</p>
+
+        <div class="btn-row">
+          <button type="button" class="btn secondary" id="btnUndo" disabled>실행 취소</button>
+          <button type="button" class="btn secondary" id="btnResetPhoto" disabled>원본 복원</button>
+          <a class="btn primary" id="btnDownloadPhoto" download="masked-photo.jpg" href="#" style="text-decoration:none;">가린 사진 저장</a>
+        </div>
+      </div>
+
+      <div class="hint-box">
+        이 앱은 서버 없이 지금 보고 있는 기기(브라우저) 안에서만 동작해, <strong>사진 속 글자 자동 읽기(OCR)</strong>와 <strong>얼굴 자동 인식</strong>은 아직 지원하지 않아요. 위에서 손가락으로 드래그해 직접 가리거나, 사진에서 복사한 글자는 <strong>문장 점검</strong> 탭에 붙여넣어 자동 마스킹해 보세요.
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 3: 10초 체크리스트 & 기준 -->
+  <div id="panelGuide" class="two-col hidden">
+    <section class="card">
+      <div class="card-title-row">
+        <h3 class="card-title">입력 전 8가지 체크</h3>
+        <span class="card-note" id="checkProgressText">0 / 8 완료</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="checkProgressBar"></div></div>
+      <div class="check-list" id="checkList"></div>
+      <div class="btn-row">
+        <button type="button" class="btn secondary" id="btnResetChecks">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+          체크 초기화
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="card-title">3등급 입력 기준표</h3>
+      <div class="guide-list">
+        <div class="guide-row">
+          <div class="guide-head">
+            <span class="badge ok">안전</span>
+            <span class="finding-name">바로 입력 가능</span>
+          </div>
+          <p class="guide-text">공개된 자료, 일반 업무 템플릿, 문법 교정 요청, 특정인을 알 수 없는 가상 예시 문장</p>
+        </div>
+        <div class="guide-row">
+          <div class="guide-head">
+            <span class="badge warn">마스킹 필요</span>
+            <span class="finding-name">가린 뒤 입력</span>
+          </div>
+          <p class="guide-text">이메일·전화번호·IP·사업자번호·이름·거래처명·금액 등 → <code>[이메일]</code>, <code>고객 A</code>, <code>약 OOO만 원</code>으로 바꾼 뒤 사용</p>
+        </div>
+        <div class="guide-row">
+          <div class="guide-head">
+            <span class="badge danger">입력 금지</span>
+            <span class="finding-name">절대 입력 불가</span>
+          </div>
+          <p class="guide-text">주민등록번호, 카드·계좌번호, 비밀번호, API 키·토큰, 미공개 실적, 대외비 문서 원문, 핵심 소스코드, 인사·의료 민감정보</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sub-nav">
+    <button type="button" class="sub-btn" id="tabGuide" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      보안 10초 체크리스트 · 기준표 보기
+    </button>
+  </div>
+
+  <p class="footer-note">
+    모든 검사는 현재 화면 안에서만 실행돼요. 입력한 문장 원문과 사진은 외부로 전송되지 않아요.
+  </p>
+</div>
+
+<script>
+(function () {
+  const STORE_PREFIX = "ai_sec_v1_";
+
+  const $ = (id) => document.getElementById(id);
+
+  function safeGet(key, fallback) {
+    try {
+      const v = localStorage.getItem(STORE_PREFIX + key);
+      return v === null ? fallback : v;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function safeSet(key, value) {
+    try {
+      localStorage.setItem(STORE_PREFIX + key, String(value));
+    } catch (_) {}
+  }
+
+  // Stats (counts only, never raw text)
+  let totalChecks = parseInt(safeGet("total_checks", "0"), 10) || 0;
+  $("statTotalChecks").textContent = String(totalChecks);
+
+  // Tabs
+  const tabScan = $("tabScan");
+  const tabPhoto = $("tabPhoto");
+  const tabGuide = $("tabGuide");
+  const panelScan = $("panelScan");
+  const panelPhoto = $("panelPhoto");
+  const panelGuide = $("panelGuide");
+
+  function switchTab(mode) {
+    const map = { scan: [tabScan, panelScan], photo: [tabPhoto, panelPhoto], guide: [tabGuide, panelGuide] };
+    Object.keys(map).forEach((k) => {
+      const active = k === mode;
+      map[k][0].classList.toggle("active", active);
+      map[k][0].setAttribute("aria-selected", String(active));
+      map[k][1].classList.toggle("hidden", !active);
+    });
+  }
+  tabScan.addEventListener("click", () => switchTab("scan"));
+  tabPhoto.addEventListener("click", () => switchTab("photo"));
+  tabGuide.addEventListener("click", () => switchTab("guide"));
+
+  // Checklist items (individual keys in localStorage)
+  const checklistItems = [
+    { id: "c1", title: "주민·여권·운전면허번호가 없다", sub: "고유식별정보는 어떤 경우에도 AI에 넣지 않아요." },
+    { id: "c2", title: "비밀번호·API 키·인증 토큰을 뺐다", sub: "코드나 설정 파일 붙여넣기 전에 키 값부터 삭제해요." },
+    { id: "c3", title: "카드번호·계좌번호가 포함되지 않았다", sub: "금융 결제·송금 정보는 즉시 삭제하거나 마스킹해요." },
+    { id: "c4", title: "실명·연락처·이메일을 가명으로 바꿨다", sub: "예: 홍길동 → 담당자 A, 연락처 → [전화번호]" },
+    { id: "c5", title: "회사명·고객사·프로젝트명을 일반화했다", sub: "조합만으로 특정될 수 있는 거래처 정보도 지워요." },
+    { id: "c6", title: "대외비·미공개 실적·계약 조건 원문이 아니다", sub: "요약이 필요하면 수치 범위나 구조만 남기고 넣어요." },
+    { id: "c7", title: "사내 허용 AI 도구인지 확인했다", sub: "개인 계정이나 무료 요금제의 학습 허용 옵션을 확인해요." },
+    { id: "c8", title: "AI 답변을 그대로 믿지 않고 재검토한다", sub: "법령·숫자·인용 문구는 반드시 원본 자료와 대조해요." }
+  ];
+
+  const checkListEl = $("checkList");
+  function updateCheckProgress() {
+    let done = 0;
+    checklistItems.forEach((item) => {
+      if (safeGet("chk_" + item.id, "0") === "1") done++;
+    });
+    $("checkProgressText").textContent = done + " / " + checklistItems.length + " 완료";
+    $("checkProgressBar").style.width = Math.round((done / checklistItems.length) * 100) + "%";
+  }
+
+  function renderChecklist() {
+    checkListEl.innerHTML = "";
+    checklistItems.forEach((item) => {
+      const label = document.createElement("label");
+      label.className = "check-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = safeGet("chk_" + item.id, "0") === "1";
+      input.addEventListener("change", () => {
+        safeSet("chk_" + item.id, input.checked ? "1" : "0");
+        updateCheckProgress();
+      });
+
+      const copy = document.createElement("div");
+      copy.className = "check-copy";
+      const title = document.createElement("div");
+      title.className = "check-title";
+      title.textContent = item.title;
+      const sub = document.createElement("div");
+      sub.className = "check-sub";
+      sub.textContent = item.sub;
+
+      copy.appendChild(title);
+      copy.appendChild(sub);
+      label.appendChild(input);
+      label.appendChild(copy);
+      checkListEl.appendChild(label);
+    });
+    updateCheckProgress();
+  }
+  renderChecklist();
+
+  $("btnResetChecks").addEventListener("click", () => {
+    checklistItems.forEach((item) => safeSet("chk_" + item.id, "0"));
+    renderChecklist();
+  });
+
+  // Detection rules (100% local regex & keywords)
+  const RULES = [
+    {
+      id: "rrn",
+      level: "danger",
+      name: "주민등록번호 형식",
+      desc: "고유식별정보는 마스킹이 아니라 반드시 삭제한 뒤 입력해야 해요.",
+      regex: /\b\d{6}\s*-\s*[1-8]\d{6}\b/g,
+      replace: "[주민번호 삭제됨]"
+    },
+    {
+      id: "card",
+      level: "danger",
+      name: "카드번호 형식",
+      desc: "결제 카드번호가 포함된 문장은 AI에 절대 입력하지 마세요.",
+      regex: /\b(?:\d{4}[-\s]){3}\d{4}\b/g,
+      replace: "[카드번호 삭제됨]"
+    },
+    {
+      id: "api_key",
+      level: "danger",
+      name: "API 키 / 인증 토큰",
+      desc: "유출 시 과금·계정 탈취로 이어질 수 있어요. 즉시 제거하고 필요하면 키를 재발급하세요.",
+      regex: /\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})\b/g,
+      replace: "[API키 삭제됨]"
+    },
+    {
+      id: "password",
+      level: "danger",
+      name: "비밀번호 / 시크릿 표기",
+      desc: "비밀번호·접속 암호가 적혀 있는 것으로 보여요.",
+      regex: /(?:비밀번호|패스워드|password|passwd|secret|access[_-]?token)\s*[:=]\s*[^\s,;]+/gi,
+      replace: "[비밀번호 삭제됨]"
+    },
+    {
+      id: "account",
+      level: "danger",
+      name: "계좌번호 형식",
+      desc: "은행 계좌번호로 보이는 숫자 조합이 감지됐어요.",
+      regex: /\b\d{2,6}-\d{2,6}-\d{3,7}\b/g,
+      replace: "[계좌번호 삭제됨]"
+    },
+    {
+      id: "email",
+      level: "warn",
+      name: "이메일 주소",
+      desc: "개인·담당자를 식별할 수 있는 이메일 주소는 가리는 것이 안전해요.",
+      regex: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+      replace: "[이메일]"
+    },
+    {
+      id: "phone",
+      level: "warn",
+      name: "전화번호",
+      desc: "휴대폰·유선 전화번호는 [전화번호]로 치환해서 넣으세요.",
+      regex: /\b(?:01[016789]|02|0[3-6][1-5])[-\s.]?\d{3,4}[-\s.]?\d{4}\b/g,
+      replace: "[전화번호]"
+    },
+    {
+      id: "bizno",
+      level: "warn",
+      name: "사업자등록번호",
+      desc: "특정 기업·거래처를 유추할 수 있는 번호는 가려 주세요.",
+      regex: /\b\d{3}-\d{2}-\d{5}\b/g,
+      replace: "[사업자번호]"
+    },
+    {
+      id: "ip",
+      level: "warn",
+      name: "IP 주소",
+      desc: "사내 서버·네트워크 주소가 노출되지 않도록 마스킹하세요.",
+      regex: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g,
+      replace: "[IP주소]"
+    },
+    {
+      id: "sensitive_kw",
+      level: "warn",
+      name: "주의 업무 키워드",
+      desc: "기밀·계약·인사·의료 관련 단어가 들어 있어요. 원문 그대로가 아닌 요약·비식별화 후 사용하세요.",
+      keywords: ["대외비", "사내한", "미공개", "계약서", "단가표", "매출원가", "소스코드", "연봉", "인사평가", "진단서", "환자명", "보안점검 결과", "취약점 목록"]
+    }
+  ];
+
+  function maskSnippet(str) {
+    if (str.length <= 6) return "***";
+    return str.slice(0, 3) + "****" + str.slice(-2);
+  }
+
+  let lastFindings = [];
+  let lastInput = "";
+
+  function setHero(grade, sub, dangerCount, warnCount) {
+    const dot = $("gradeDot");
+    dot.className = "grade-dot" + (grade ? " " + grade : "");
+    const labels = {
+      ok: "안전",
+      warn: "마스킹 필요",
+      danger: "입력 금지",
+      "": "점검 대기"
+    };
+    $("gradeText").textContent = labels[grade] || "점검 대기";
+    $("gradeSub").textContent = sub;
+    $("statDanger").textContent = String(dangerCount);
+    $("statWarn").textContent = String(warnCount);
+  }
+
+  function runScan(countIt) {
+    const text = $("inputText").value;
+    lastInput = text;
+    $("maskedWrap").classList.add("hidden");
+
+    if (!text.trim()) {
+      lastFindings = [];
+      $("findingCount").textContent = "0건";
+      $("btnMask").disabled = true;
+      setHero("", "AI에 넣으려는 문장을 아래에 붙여넣으면 민감정보와 주의 키워드를 바로 찾아 드려요.", 0, 0);
+      $("findingsList").innerHTML = `
+        <div class="finding">
+          <div class="finding-head">
+            <span class="finding-name">아직 점검 전이에요</span>
+            <span class="badge ok">대기</span>
+          </div>
+          <div class="finding-desc">문장을 입력하거나 가상 예시 버튼을 눌러 바로 테스트해 보세요.</div>
+        </div>`;
+      return;
+    }
+
+    const findings = [];
+    let dangerCount = 0;
+    let warnCount = 0;
+
+    RULES.forEach((rule) => {
+      if (rule.regex) {
+        const re = new RegExp(rule.regex.source, rule.regex.flags);
+        const matches = text.match(re) || [];
+        if (matches.length > 0) {
+          const unique = Array.from(new Set(matches));
+          if (rule.level === "danger") dangerCount += matches.length;
+          else warnCount += matches.length;
+          findings.push({
+            level: rule.level,
+            name: rule.name + " (" + matches.length + "건)",
+            desc: rule.desc,
+            preview: unique.slice(0, 3).map(maskSnippet).join(", ")
+          });
+        }
+      } else if (rule.keywords) {
+        const hit = rule.keywords.filter((kw) => text.includes(kw));
+        if (hit.length > 0) {
+          warnCount += hit.length;
+          findings.push({
+            level: rule.level,
+            name: rule.name + " (" + hit.length + "건)",
+            desc: rule.desc,
+            preview: hit.join(", ")
+          });
+        }
+      }
+    });
+
+    lastFindings = findings;
+    $("findingCount").textContent = findings.length + "건";
+    $("btnMask").disabled = findings.length === 0;
+
+    if (countIt) {
+      totalChecks += 1;
+      safeSet("total_checks", totalChecks);
+      $("statTotalChecks").textContent = String(totalChecks);
+    }
+
+    const listEl = $("findingsList");
+    listEl.innerHTML = "";
+
+    if (findings.length === 0) {
+      setHero("ok", "탐지된 민감정보나 주의 키워드가 없어요. 그래도 이름·회사명처럼 문맥상 특정되는 정보는 한 번 더 확인하세요.", 0, 0);
+      const box = document.createElement("div");
+      box.className = "finding";
+      box.innerHTML = `
+        <div class="finding-head">
+          <span class="finding-name">위험 패턴 미탐지</span>
+          <span class="badge ok">안전</span>
+        </div>
+        <div class="finding-desc">정규식·키워드 기준으로는 특이사항이 없어요. AI에 붙여넣기 전 실명·사내 고유명사가 없는지만 가볍게 확인해 주세요.</div>`;
+      listEl.appendChild(box);
+      return;
+    }
+
+    if (dangerCount > 0) {
+      setHero("danger", "고위험 정보(식별번호·금융·인증키 등)가 감지됐어요. 그대로 입력하지 말고 반드시 삭제한 뒤 사용하세요.", dangerCount, warnCount);
+    } else {
+      setHero("warn", "마스킹이 필요한 정보나 주의 키워드가 있어요. '자동 마스킹' 버튼으로 가린 뒤 넣어 보세요.", dangerCount, warnCount);
+    }
+
+    findings.forEach((f) => {
+      const item = document.createElement("div");
+      item.className = "finding";
+      const badgeLabel = f.level === "danger" ? "입력 금지" : "마스킹 필요";
+      item.innerHTML = `
+        <div class="finding-head">
+          <span class="finding-name"></span>
+          <span class="badge ${f.level}">${badgeLabel}</span>
+        </div>
+        <div class="finding-desc"></div>
+        <div class="finding-preview"></div>`;
+      item.querySelector(".finding-name").textContent = f.name;
+      item.querySelector(".finding-desc").textContent = f.desc;
+      item.querySelector(".finding-preview").textContent = "미리보기: " + f.preview;
+      listEl.appendChild(item);
+    });
+  }
+
+  $("btnRun").addEventListener("click", () => runScan(true));
+
+  $("btnMask").addEventListener("click", () => {
+    let out = $("inputText").value;
+    if (!out.trim()) return;
+    RULES.forEach((rule) => {
+      if (rule.regex && rule.replace) {
+        const re = new RegExp(rule.regex.source, rule.regex.flags);
+        out = out.replace(re, rule.replace);
+      }
+    });
+    $("maskedOutput").textContent = out;
+    $("maskedWrap").classList.remove("hidden");
+  });
+
+  $("btnSelectAll").addEventListener("click", () => {
+    const el = $("maskedOutput");
+    if (!el.textContent) return;
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const btn = $("btnSelectAll");
+      const prev = btn.textContent;
+      btn.textContent = "선택됨 · 복사하세요";
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    } catch (_) {}
+  });
+
+  $("btnClear").addEventListener("click", () => {
+    $("inputText").value = "";
+    runScan(false);
+  });
+
+  // Synthetic sample texts built without storing literal 13-digit IDs
+  const SAMPLES = {
+    safe: "신입사원 대상 보안 교육 안내 이메일 초안을 정중하고 읽기 쉬운 톤으로 다듬어 줘. 일정은 다음 주 수요일 오후 2시고, 핵심 내용은 비밀번호 관리와 피싱 메일 주의야.",
+    mask: "고객사 담당자(demo.user@example.com, 010-1234-5678)에게 보낼 계약서 검토 회신 문구 작성해 줘. 사내 서버 192.168.10.25 접근 로그 확인이 필요하다는 내용을 부드럽게 넣어 줘.",
+    block: "[가상 테스트] 대외비 인수인계 문서\n담당자 식별번호: " + ["900101", "1234567"].join("-") + "\n테스트 API 키: " + ["sk", "projTEST1234567890abcdef"].join("-") + "\n회신처: test@example.com"
+  };
+
+  document.querySelectorAll("[data-sample]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-sample");
+      $("inputText").value = SAMPLES[key] || "";
+      runScan(true);
+    });
+  });
+
+  // Photo redaction tool (100% local canvas, strips EXIF on re-export)
+  const photoInput = $("photoInput");
+  const uploadZone = $("uploadZone");
+  const photoEditor = $("photoEditor");
+  const btnPickAnother = $("btnPickAnother");
+  const photoCanvas = $("photoCanvas");
+  const ctx = photoCanvas.getContext("2d");
+  const btnUndo = $("btnUndo");
+  const btnResetPhoto = $("btnResetPhoto");
+  const btnDownloadPhoto = $("btnDownloadPhoto");
+
+  let origImg = null;
+  let currentTool = "mosaic";
+  let redactions = []; // { tool, x, y, w, h }
+  let dragStart = null;
+  let dragCurr = null;
+  let downloadUrl = null;
+
+  document.querySelectorAll("[data-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentTool = btn.getAttribute("data-tool");
+      document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  function updateDownloadLink() {
+    if (!origImg) return;
+    if (downloadUrl) {
+      URL.revokeObjectURL(downloadUrl);
+      downloadUrl = null;
+    }
+    photoCanvas.toBlob((blob) => {
+      if (!blob) return;
+      downloadUrl = URL.createObjectURL(blob);
+      btnDownloadPhoto.href = downloadUrl;
+    }, "image/jpeg", 0.92);
+  }
+
+  function applyMosaic(x, y, w, h) {
+    const block = Math.max(10, Math.round(Math.min(photoCanvas.width, photoCanvas.height) / 48));
+    const ix = Math.max(0, Math.floor(x));
+    const iy = Math.max(0, Math.floor(y));
+    const iw = Math.min(photoCanvas.width - ix, Math.ceil(w));
+    const ih = Math.min(photoCanvas.height - iy, Math.ceil(h));
+    if (iw <= 0 || ih <= 0) return;
+
+    const imgData = ctx.getImageData(ix, iy, iw, ih);
+    const d = imgData.data;
+    for (let by = 0; by < ih; by += block) {
+      for (let bx = 0; bx < iw; bx += block) {
+        let r = 0, g = 0, b = 0, cnt = 0;
+        const maxY = Math.min(ih, by + block);
+        const maxX = Math.min(iw, bx + block);
+        for (let py = by; py < maxY; py++) {
+          for (let px = bx; px < maxX; px++) {
+            const idx = (py * iw + px) * 4;
+            r += d[idx]; g += d[idx + 1]; b += d[idx + 2]; cnt++;
+          }
+        }
+        if (cnt === 0) continue;
+        r = Math.round(r / cnt); g = Math.round(g / cnt); b = Math.round(b / cnt);
+        ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+        ctx.fillRect(ix + bx, iy + by, maxX - bx, maxY - by);
+      }
+    }
+  }
+
+  function applyBlur(x, y, w, h) {
+    const ix = Math.max(0, Math.floor(x));
+    const iy = Math.max(0, Math.floor(y));
+    const iw = Math.min(photoCanvas.width - ix, Math.ceil(w));
+    const ih = Math.min(photoCanvas.height - iy, Math.ceil(h));
+    if (iw <= 0 || ih <= 0) return;
+    // Fallback-safe multi-pass downscale/upscale blur (works on all iOS/Android WebViews)
+    const tmp = document.createElement("canvas");
+    const scale = Math.max(0.06, 1 / 14);
+    tmp.width = Math.max(2, Math.round(iw * scale));
+    tmp.height = Math.max(2, Math.round(ih * scale));
+    const tctx = tmp.getContext("2d");
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(photoCanvas, ix, iy, iw, ih, 0, 0, tmp.width, tmp.height);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, ix, iy, iw, ih);
+    ctx.restore();
+  }
+
+  function drawAll(previewRect) {
+    if (!origImg) return;
+    ctx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+    ctx.drawImage(origImg, 0, 0, photoCanvas.width, photoCanvas.height);
+    redactions.forEach((r) => {
+      if (r.tool === "black") {
+        ctx.fillStyle = "#111214";
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+      } else if (r.tool === "blur") {
+        applyBlur(r.x, r.y, r.w, r.h);
+      } else {
+        applyMosaic(r.x, r.y, r.w, r.h);
+      }
+    });
+    if (previewRect && previewRect.w > 4 && previewRect.h > 4) {
+      ctx.save();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = Math.max(2, photoCanvas.width / 250);
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(previewRect.x, previewRect.y, previewRect.w, previewRect.h);
+      ctx.fillStyle = "rgba(17, 18, 20, 0.25)";
+      ctx.fillRect(previewRect.x, previewRect.y, previewRect.w, previewRect.h);
+      ctx.restore();
+    }
+    btnUndo.disabled = redactions.length === 0;
+    btnResetPhoto.disabled = redactions.length === 0;
+  }
+
+  function getCanvasPoint(e) {
+    const rect = photoCanvas.getBoundingClientRect();
+    const scaleX = photoCanvas.width / rect.width;
+    const scaleY = photoCanvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  photoCanvas.addEventListener("pointerdown", (e) => {
+    if (!origImg) return;
+    e.preventDefault();
+    photoCanvas.setPointerCapture(e.pointerId);
+    dragStart = getCanvasPoint(e);
+    dragCurr = dragStart;
+  });
+  photoCanvas.addEventListener("pointermove", (e) => {
+    if (!dragStart) return;
+    e.preventDefault();
+    dragCurr = getCanvasPoint(e);
+    const rx = Math.min(dragStart.x, dragCurr.x);
+    const ry = Math.min(dragStart.y, dragCurr.y);
+    const rw = Math.abs(dragCurr.x - dragStart.x);
+    const rh = Math.abs(dragCurr.y - dragStart.y);
+    drawAll({ x: rx, y: ry, w: rw, h: rh });
+  });
+  function finishDrag(e) {
+    if (!dragStart || !dragCurr) return;
+    const rx = Math.min(dragStart.x, dragCurr.x);
+    const ry = Math.min(dragStart.y, dragCurr.y);
+    const rw = Math.abs(dragCurr.x - dragStart.x);
+    const rh = Math.abs(dragCurr.y - dragStart.y);
+    dragStart = null;
+    dragCurr = null;
+    if (rw >= 8 && rh >= 8) {
+      redactions.push({ tool: currentTool, x: rx, y: ry, w: rw, h: rh });
+    }
+    drawAll();
+    updateDownloadLink();
+  }
+  photoCanvas.addEventListener("pointerup", finishDrag);
+  photoCanvas.addEventListener("pointercancel", finishDrag);
+
+  function loadFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        photoCanvas.width = w;
+        photoCanvas.height = h;
+        origImg = img;
+        redactions = [];
+        uploadZone.classList.add("hidden");
+        photoEditor.classList.remove("hidden");
+        btnPickAnother.classList.remove("hidden");
+        drawAll();
+        updateDownloadLink();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  photoInput.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]);
+  });
+  btnPickAnother.addEventListener("click", () => {
+    photoInput.value = "";
+    photoInput.click();
+  });
+  btnUndo.addEventListener("click", () => {
+    if (redactions.length === 0) return;
+    redactions.pop();
+    drawAll();
+    updateDownloadLink();
+  });
+  btnResetPhoto.addEventListener("click", () => {
+    redactions = [];
+    drawAll();
+    updateDownloadLink();
+  });
+})();
+
+// When embedded in an iframe (e.g. a blog post), tell the parent page our height so the frame can resize.
+(function () {
+  if (window.parent === window) return;
+  function postHeight() {
+    var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    window.parent.postMessage({ type: "ai-security-check:height", height: h }, "*");
+  }
+  window.addEventListener("load", postHeight);
+  window.addEventListener("resize", postHeight);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(postHeight).observe(document.body);
+  }
+  postHeight();
+})();
+</script>
+</body>
+</html>
