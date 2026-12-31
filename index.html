@@ -1552,7 +1552,8 @@
 (function () {
   if (window.parent === window) return;
   function postHeight() {
-    var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    // body의 실제 내용 높이를 보고한다. (scrollHeight는 iframe의 현재 높이(viewport)에 맞춰 커지므로, 프레임이 줄어들지 않는다)
+    var h = Math.ceil(document.body.getBoundingClientRect().height);
     window.parent.postMessage({ type: "ai-security-check:height", height: h }, "*");
   }
   window.addEventListener("load", postHeight);
